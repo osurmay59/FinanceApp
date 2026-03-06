@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Finance Tracker</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+
+  <body>
+    <div class="app" id="appRoot">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar__title">
+          <h1 class="brand">Finance Tracker</h1>
+          <p class="subtitle">
+            control all yout incomes, expenses and your balance. All in one
+            place.
+          </p>
+        </div>
+
+        <div class="topbar__actions" aria-label="Acciones rápidas">
+          <button
+            class="btn btn--ghost"
+            type="button"
+            id="btnExport"
+            title="Exportar (luego con JS)"
+          >
+            Exportar
+          </button>
+          <button
+            class="btn btn--primary"
+            type="button"
+            id="btnNewTransaction"
+            title="Nueva transacción (scroll al form)"
+          >
+            + Nueva
+          </button>
+        </div>
+      </header>
+
+      <main class="grid">
+        <section class="panel panel--form" aria-labelledby="panelFormTitle">
+          <div class="panel__header">
+            <h2 id="panelFormTitle" class="panel__title">
+              Register your transaction
+            </h2>
+            <p class="panel__hint">
+              Use the form below to add your incomes and expenses.
+            </p>
+          </div>
+
+          <!--FORM -->
+          <form id="transactionForm" class="form" autocomplete="off" novalidate>
+            <div class="form__row">
+              <label class="label" for="transactionType">Type</label>
+              <select id="transactionType" class="input" required>
+                <option value="none">(Select your type)</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
+
+            <div class="form__row">
+              <label class="label" for="transactionDescrip">Description</label>
+              <input
+                id="transactionDescrip"
+                class="input"
+                type="text"
+                placeholder="Ej: Salary, Rent, Errands..."
+                minlength="4"
+                maxlength="60"
+                required
+              />
+              <small class="help" id="descriptionHelp"
+                >4–60 characters. Avoid only blank spaces.</small
+              >
+            </div>
+
+            <div class="form__row">
+              <label class="label" for="transactionAmount">Amount</label>
+              <div class="amount">
+                <span class="amount__prefix" aria-hidden="true">$</span>
+                <input
+                  id="transactionAmount"
+                  class="input input--amount"
+                  type="number"
+                  inputmode="decimal"
+                  placeholder="0.00"
+                  min="0.01"
+                  step="0.01"
+                  required
+                />
+              </div>
+              <small class="help" id="amountHelp"
+                >Usa valores positivos. El tipo define si suma o resta.</small
+              >
+            </div>
+
+            <div class="form__actions">
+              <button id="submitBtn" class="btn btn--primary" type="submit">
+                Guardar
+              </button>
+
+              <button id="resetBtn" class="btn btn--ghost" type="reset">
+                Limpiar
+              </button>
+            </div>
+
+            <div
+              class="form__message"
+              id="formMessage"
+              role="status"
+              aria-live="polite"
+            ></div>
+          </form>
+
+          <hr class="divider" />
+
+          <!-- FILTER-->
+          <div class="filter" aria-label="Filtro de transacciones">
+            <div class="filter__left">
+              <h3 class="sectionTitle">Transactions</h3>
+              <p class="sectionHint">
+                Filter to check your income or expenses.
+              </p>
+            </div>
+
+            <div class="filter__right">
+              <label class="label srOnly" for="filterTypeTransaction"
+                >Filter</label
+              >
+              <select id="filterTypeTransaction" class="input input--sm">
+                <option value="all">All</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Search + Sort -->
+          <div class="toolbar" aria-label="Herramientas">
+            <div class="toolbar__item">
+              <label class="label srOnly" for="searchTransactionDescrip"
+                >Search</label
+              >
+              <input
+                id="searchTransactionDecrip"
+                class="input input--sm"
+                type="search"
+                placeholder="Search by description..."
+              />
+            </div>
+          </div>
+
+          <!--LIST -->
+          <ul
+            id="transactionsList"
+            class="list"
+            aria-label="Lista de transacciones"
+          ></ul>
+
+          <!-- EMPTY STATE-->
+          <div id="emptyState" class="empty" role="status" aria-live="polite">
+            <div class="empty__icon" aria-hidden="true">◎</div>
+            <h4 class="empty__title">There are no transactions yet</h4>
+            <p class="empty__text">
+              add your first income or expense using the form.
+            </p>
+            <button
+              class="btn btn--primary btn--sm"
+              type="button"
+              id="emptyCtaBtn"
+            >
+              Add a transaction
+            </button>
+          </div>
+        </section>
+
+        <!-- Right: Summary + Charts -->
+        <aside class="panel panel--summary" aria-labelledby="panelSummaryTitle">
+          <div class="panel__header">
+            <h2 id="panelSummaryTitle" class="panel__title">Summary</h2>
+            <p class="panel__hint">
+              Below will find your income and expenses summary.
+            </p>
+          </div>
+
+          <!--  SUMMARY-->
+          <div class="summary">
+            <div class="card card--income">
+              <div class="card__top">
+                <span class="chip chip--income">Incomes</span>
+                <span class="muted">Total</span>
+              </div>
+              <div id="incomeTotal" class="card__value">$0.00</div>
+              <div class="card__meta" id="totalIncomeTransactions">
+                0 transacciones
+              </div>
+            </div>
+
+            <div class="card card--expense">
+              <div class="card__top">
+                <span class="chip chip--expense">Expenses</span>
+                <span class="muted">Total</span>
+              </div>
+              <div id="expenseTotal" class="card__value">$0.00</div>
+              <div class="card__meta" id="totalExpenseTransactions">
+                0 transacciones
+              </div>
+            </div>
+
+            <div class="card card--balance">
+              <div class="card__top">
+                <span class="chip chip--balance">Balance</span>
+                <span class="muted">Actual</span>
+              </div>
+              <div id="balanceTotal" class="card__value">$0.00</div>
+              <div class="card__meta" id="totalBalanceRegistered">—</div>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <!-- Charts placeholders -->
+          <section class="charts" aria-label="Gráficas">
+            <div class="charts__header">
+              <h3 class="sectionTitle">Charts</h3>
+              <p class="sectionHint">
+                Here you'll find the charts of your transactions.
+              </p>
+            </div>
+
+            <div class="chartGrid">
+              <div class="chartCard">
+                <div class="chartCard__head">
+                  <span class="chartTitle">Incomes vs Expenses</span>
+                  <span class="chartBadge">Bar</span>
+                </div>
+                <div class="chartFrame" id="chartBarContainer">
+                  <canvas
+                    id="barChartCanvas"
+                    width="600"
+                    height="280"
+                    aria-label="Gráfico de barras"
+                  ></canvas>
+                  <div class="chartOverlay" id="barChartEmptyNote">
+                    There's no data yet.
+                  </div>
+                </div>
+              </div>
+
+              <div class="chartCard">
+                <div class="chartCard__head">
+                  <span class="chartTitle">Expenses distribution</span>
+                  <span class="chartBadge">Donut</span>
+                </div>
+                <div class="chartFrame" id="chartDonutContainer">
+                  <canvas
+                    id="donutChartCanvas"
+                    width="600"
+                    height="280"
+                    aria-label="Gráfico donut"
+                  ></canvas>
+                  <div class="chartOverlay" id="donutChartEmptyNote">
+                    There's no data yet.
+                  </div>
+                </div>
+              </div>
+
+              <div class="chartCard chartCard--wide">
+                <div class="chartCard__head">
+                  <span class="chartTitle">Balance along the time</span>
+                  <span class="chartBadge">Line</span>
+                </div>
+                <div class="chartFrame" id="chartLineContainer">
+                  <canvas
+                    id="lineChartCanvas"
+                    width="900"
+                    height="300"
+                    aria-label="Gráfico de línea"
+                  ></canvas>
+                  <div class="chartOverlay" id="lineChartEmptyNote">
+                    There's no data yet.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <hr class="divider" />
+
+          <section class="insights" aria-label="Insights">
+            <h3 class="sectionTitle">Insights</h3>
+            <ul class="insightsList">
+              <li class="insight">
+                <span class="dot dot--income" aria-hidden="true"></span>
+                <span id="averageIncome"
+                  >your average income will appear here</span
+                >
+              </li>
+              <li class="insight">
+                <span class="dot dot--expense" aria-hidden="true"></span>
+                <span id="averageExpenses"
+                  >your average expense will appear here</span
+                >
+              </li>
+              <li class="insight">
+                <span class="dot dot--balance" aria-hidden="true"></span>
+                <span id="highestBalance"
+                  >your balance trend will appear here</span
+                >
+              </li>
+            </ul>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="footer">
+        <span class="muted">Made by Oscar Surmay.</span>
+        <span class="muted">© <span id="yearNow">02/19/2026</span></span>
+      </footer>
+    </div>
+
+    <!-- Update Modal-->
+    <div
+      id="updateModal"
+      class="modal is-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="updateModalTitle"
+    >
+      <div class="modal__backdrop" data-close="true"></div>
+
+      <div class="modal__panel" id="modalPanel" role="document">
+        <div class="modal__header">
+          <div>
+            <h3 id="updateModalTitle" class="modal__title">
+              Update Transaction
+            </h3>
+            <p class="modal__subtitle">
+              Edit the details of your transaction and save the changes.
+            </p>
+          </div>
+
+          <button
+            id="updateModalClose"
+            class="iconBtn iconBtn--close"
+            type="button"
+            aria-label="Cerrar modal"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form id="updateForm" class="modal__form" novalidate>
+          <!-- Save here ID to edit -->
+          <input type="hidden" id="updateIdInput" />
+
+          <div class="form__row">
+            <label class="label" for="updateTypeSelect">Type</label>
+            <select id="updateTypeSelect" class="input" required>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+          </div>
+
+          <div class="form__row">
+            <label class="label" for="updateDescriptionInput"
+              >Description</label
+            >
+            <input
+              id="updateDescriptionInput"
+              class="input"
+              type="text"
+              placeholder="Ej: Mercado, Pago de servicios..."
+              minlength="4"
+              maxlength="60"
+              required
+            />
+            <small class="help">4–60 characters.</small>
+          </div>
+
+          <div class="form__row">
+            <label class="label" for="updateAmountInput">Amount</label>
+            <div class="amount">
+              <span class="amount__prefix" aria-hidden="true">$</span>
+              <input
+                id="updateAmountInput"
+                class="input input--amount"
+                type="number"
+                inputmode="decimal"
+                placeholder="0.00"
+                min="0.01"
+                step="0.01"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="modal__actions">
+            <button
+              id="updateCancelBtn"
+              class="btn btn--ghost"
+              type="button"
+              data-close="true"
+            >
+              Cancel
+            </button>
+
+            <button id="updateSaveBtn" class="btn btn--primary" type="submit">
+              Save changes
+            </button>
+          </div>
+
+          <div
+            id="updateModalMessage"
+            class="form__message"
+            role="status"
+            aria-live="polite"
+          ></div>
+        </form>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script type="module" src="js/main.js">
+      //localStorage.clear();
+    </script>
+  </body>
+</html>
